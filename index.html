@@ -1,50 +1,54 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Catatan Rahasia Ferel</title>
+    <title>Ferel Notes PRO MAX</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <style>
         body {
             font-family: Arial;
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            background: linear-gradient(135deg,#0f172a,#1e293b);
             color: white;
-            text-align: center;
             padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
         }
 
         .box {
-            background: rgba(0,0,0,0.5);
-            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
             border-radius: 15px;
+            margin-bottom: 15px;
         }
 
-        input, textarea {
-            width: 90%;
+        input, textarea, select {
+            width: 100%;
+            margin: 5px 0;
             padding: 10px;
-            margin-top: 10px;
             border-radius: 10px;
             border: none;
-        }
-
-        textarea {
-            height: 120px;
         }
 
         button {
-            padding: 10px 20px;
-            margin-top: 10px;
-            border: none;
+            padding: 10px;
             border-radius: 10px;
-            background: #00ffcc;
-            color: black;
+            border: none;
+            background: #22c55e;
             font-weight: bold;
         }
 
         .note {
-            background: rgba(255,255,255,0.1);
             margin-top: 10px;
             padding: 10px;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.5);
+        }
+
+        img {
+            max-width: 100%;
             border-radius: 10px;
         }
     </style>
@@ -52,59 +56,97 @@
 
 <body>
 
-<div class="box" id="loginBox">
-    <h2>🔒 Masukkan Password</h2>
-    <input type="password" id="pass" placeholder="Password...">
-    <br>
-    <button onclick="login()">Masuk</button>
-</div>
+<h1>🔥 Ferel Notes PRO MAX</h1>
 
-<div class="box" id="mainBox" style="display:none;">
-    <h1>📒 Catatan Rahasia Ferel</h1>
+<div class="box">
+    <textarea id="text" placeholder="Tulis sesuatu..."></textarea>
 
-    <textarea id="input" placeholder="Tulis catatan..."></textarea><br>
+    <input type="file" id="image">
+
+    <input type="text" id="link" placeholder="Link (YouTube / website)">
+
+    <select id="kategori">
+        <option value="Game">🎮 Game</option>
+        <option value="RP">🎭 RP</option>
+        <option value="Pribadi">📒 Pribadi</option>
+    </select>
+
     <button onclick="simpan()">Simpan</button>
-
-    <h3>📂 Daftar Catatan</h3>
-    <div id="hasil"></div>
 </div>
+
+<div class="box">
+    <input type="text" id="search" placeholder="🔍 Cari catatan..." oninput="tampilkan()">
+</div>
+
+<div id="hasil"></div>
 
 <script>
-const PASSWORD = "12345"; // ganti password di sini
+function simpan() {
+    let text = document.getElementById("text").value;
+    let link = document.getElementById("link").value;
+    let kategori = document.getElementById("kategori").value;
+    let file = document.getElementById("image").files[0];
 
-function login() {
-    let p = document.getElementById("pass").value;
-    if (p === PASSWORD) {
-        document.getElementById("loginBox").style.display = "none";
-        document.getElementById("mainBox").style.display = "block";
-        tampilkan();
+    let reader = new FileReader();
+
+    if (file) {
+        reader.onload = function(e) {
+            saveData(text, link, kategori, e.target.result);
+        }
+        reader.readAsDataURL(file);
     } else {
-        alert("Password salah!");
+        saveData(text, link, kategori, null);
     }
 }
 
-function simpan() {
-    let text = document.getElementById("input").value;
-    if (text === "") return;
-
+function saveData(text, link, kategori, image) {
     let data = JSON.parse(localStorage.getItem("catatan")) || [];
-    data.push(text);
+
+    data.push({
+        text,
+        link,
+        kategori,
+        image,
+        date: new Date().toLocaleString(),
+        fav: false
+    });
+
     localStorage.setItem("catatan", JSON.stringify(data));
 
-    document.getElementById("input").value = "";
+    document.getElementById("text").value = "";
+    document.getElementById("link").value = "";
+    document.getElementById("image").value = "";
+
     tampilkan();
 }
 
 function tampilkan() {
+    let search = document.getElementById("search").value.toLowerCase();
     let data = JSON.parse(localStorage.getItem("catatan")) || [];
     let html = "";
 
-    data.forEach(function(item, index) {
+    data.forEach((item, i) => {
+        if (!item.text.toLowerCase().includes(search)) return;
+
         html += `<div class="note">
-                    ${item}
-                    <br>
-                    <button onclick="hapus(${index})">Hapus</button>
-                 </div>`;
+            <b>${item.kategori}</b> | ${item.date}<br>
+            ${item.text}<br>`;
+
+        if (item.image) {
+            html += `<img src="${item.image}">`;
+        }
+
+        if (item.link.includes("youtube")) {
+            let vid = item.link.split("v=")[1];
+            html += `<iframe width="100%" src="https://www.youtube.com/embed/${vid}"></iframe>`;
+        } else if (item.link) {
+            html += `<br><a href="${item.link}" target="_blank">🔗 Buka Link</a>`;
+        }
+
+        html += `<br>
+        <button onclick="fav(${i})">⭐</button>
+        <button onclick="hapus(${i})">🗑️</button>
+        </div>`;
     });
 
     document.getElementById("hasil").innerHTML = html;
@@ -116,6 +158,15 @@ function hapus(i) {
     localStorage.setItem("catatan", JSON.stringify(data));
     tampilkan();
 }
+
+function fav(i) {
+    let data = JSON.parse(localStorage.getItem("catatan"));
+    data[i].fav = !data[i].fav;
+    localStorage.setItem("catatan", JSON.stringify(data));
+    tampilkan();
+}
+
+tampilkan();
 </script>
 
 </body>
