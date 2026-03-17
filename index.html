@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Catatan Rahasia Ferel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .box {
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        input, textarea {
+            width: 90%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 10px;
+            border: none;
+        }
+
+        textarea {
+            height: 120px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 10px;
+            background: #00ffcc;
+            color: black;
+            font-weight: bold;
+        }
+
+        .note {
+            background: rgba(255,255,255,0.1);
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box" id="loginBox">
+    <h2>🔒 Masukkan Password</h2>
+    <input type="password" id="pass" placeholder="Password...">
+    <br>
+    <button onclick="login()">Masuk</button>
+</div>
+
+<div class="box" id="mainBox" style="display:none;">
+    <h1>📒 Catatan Rahasia Ferel</h1>
+
+    <textarea id="input" placeholder="Tulis catatan..."></textarea><br>
+    <button onclick="simpan()">Simpan</button>
+
+    <h3>📂 Daftar Catatan</h3>
+    <div id="hasil"></div>
+</div>
+
+<script>
+const PASSWORD = "12345"; // ganti password di sini
+
+function login() {
+    let p = document.getElementById("pass").value;
+    if (p === PASSWORD) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("mainBox").style.display = "block";
+        tampilkan();
+    } else {
+        alert("Password salah!");
+    }
+}
+
+function simpan() {
+    let text = document.getElementById("input").value;
+    if (text === "") return;
+
+    let data = JSON.parse(localStorage.getItem("catatan")) || [];
+    data.push(text);
+    localStorage.setItem("catatan", JSON.stringify(data));
+
+    document.getElementById("input").value = "";
+    tampilkan();
+}
+
+function tampilkan() {
+    let data = JSON.parse(localStorage.getItem("catatan")) || [];
+    let html = "";
+
+    data.forEach(function(item, index) {
+        html += `<div class="note">
+                    ${item}
+                    <br>
+                    <button onclick="hapus(${index})">Hapus</button>
+                 </div>`;
+    });
+
+    document.getElementById("hasil").innerHTML = html;
+}
+
+function hapus(i) {
+    let data = JSON.parse(localStorage.getItem("catatan"));
+    data.splice(i, 1);
+    localStorage.setItem("catatan", JSON.stringify(data));
+    tampilkan();
+}
+</script>
+
+</body>
+</html>
